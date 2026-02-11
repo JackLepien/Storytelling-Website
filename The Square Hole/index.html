@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drag & Drop Video Trigger</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+        }
+        #canvas-container {
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <script>
+        let draggableImg;
+        let dropZone;
+        let videos = [];
+        let currentVideoIndex = 0;
+        let videoPlaying = false;
+        let isDragging = false;
+        let offsetX, offsetY;
+        let imgX, imgY;
+        let imgSize = 120;
+        let draggableItems = [];
+        let currentItem = 0;
+        let imagesLoaded = false;
+        let bucketImg;
+        let bucketSize = 300; // Reduced size to display the bucket image
+        
+        // ADD YOUR IMAGE URLS HERE
+        const imageUrls = [
+          "Assets/Cube.png",
+          "Assets/Rectangle.png",
+          "Assets/Cylinder.png",
+          "Assets/Semicircle.png",
+          "Assets/Square.png",
+          "Assets/Triangle.png"
+        ];
+        
+        function preload() {
+            // Load the bucket background image
+            bucketImg = loadImage('Assets/Bucket.png');
+            
+            // Load all PNG images for dragging
+            for (let url of imageUrls) {
+                draggableItems.push(loadImage(url));
+            }
+        }
+        
+        function setup() {
+            let canvas = createCanvas(800, 600);
+            canvas.parent('canvas-container');
+            
+            imagesLoaded = true;
+            
+            // Calculate bucket center position
+            let bucketX = width / 2 - bucketSize / 2;
+            let bucketY = height / 2 - bucketSize / 2;
+            
+            // Drop zone positioned over the top-left square of the bucket
+            // The square appears to be roughly at 23% from left, 29% from top
+            // and is about 25% of the bucket width
+            dropZone = {
+                x: bucketX + bucketSize * 0.18,
+                y: bucketY + bucketSize * 0.21,
+                w: bucketSize * 0.19,
+                h: bucketSize * 0.19
+            };
+            
+            // Position draggable image in top-left
+            imgX = 50;
+            imgY = 50;
+            
+            // Create video elements (using sample video URLs)
+            videos.push(createVideo("Assets/Vid1.mp4"));
+            videos.push(createVideo("Assets/Vid1.mp4"));
+            videos.push(createVideo("Assets/Vid2.mp4"));
+            videos.push(createVideo("Assets/Vid2.mp4"));
+            videos.push(createVideo("Assets/Vid3.mp4"));
+            videos.push(createVideo("Assets/Vid4.mp4"));
+            
+            for (let vid of videos) {
+                //vid.size(200, 800);
+                vid.hide();
+                vid.volume(1.0);
+                vid.onended(videoEnded);
+            }
+        }
+        
+        function videoEnded() {
+            videoPlaying = false;
+            currentVideoIndex++;
+            currentItem++;
+            
+            // Reset position for next item
+            imgX = 50;
+            imgY = 50;
+        }
+        
+        function draw() {
+            background(50);
+            
+            // Wait for images to load
+            if (!imagesLoaded) {
+                fill(255);
+                textSize(20);
+                textAlign(CENTER, CENTER);
+                text('Loading images...', width/2, height/2);
+                return;
+            }
+            
+            // Check if all videos have been played
+            if (currentItem >= draggableItems.length) {
+                background(100, 200, 150);
+                fill(255);
+                textSize(32);
+                textAlign(CENTER, CENTER);
+                //text('All videos complete!', width/2, height/2 - 30);
+                //textSize(18);
+                text('Click to restart', width/2, height/2 + 20);
+                return;
+            }
+            
+            // Draw the bucket image in the center
+            push();
+            imageMode(CENTER);
+            image(bucketImg, width/2, height/2, bucketSize, bucketSize);
+            pop();
+            
+            // Draw drop zone (only visible when not playing video)
+            /*if (!videoPlaying) {
+                if (isOverDropZone(imgX + imgSize/2, imgY + imgSize/2)) {
+                    fill(100, 255, 100, 150);
+                    stroke(50, 255, 50);
+                } else {
+                    fill(255, 255, 100, 80);
+                    stroke(255, 200, 0);
+                }
+                strokeWeight(3);
+                rect(dropZone.x, dropZone.y, dropZone.w, dropZone.h);
+            }*/
+            
+            // Draw instructions
+            fill(255);
+            textSize(18);
+            textAlign(CENTER);
+            text('Drag the block to the correctly-shaped hole!', width/2, 30);
+            
+            
+            
+            // Draw video if playing
+            if (videoPlaying) {
+                // Dim background
+                fill(0, 150);
+                rect(0, 0, width, height);
+                
+                push();
+                translate(width/2, height/2);
+                imageMode(CENTER);
+                tint(255, (currentVideoIndex + 1) * 255 / videos.length); // Fade in effect
+                image(videos[currentVideoIndex], 0, 0, 500, 375);
+                pop();
+
+            } else {
+                // Draw current draggable PNG image
+                push();
+                if (isDragging) {
+                    tint(255, 200);
+                }
+                imageMode(CORNER);
+                image(draggableItems[currentItem], imgX, imgY, imgSize, imgSize);
+                pop();
+            }
+            
+            // Show reset button
+            fill(255, 100, 100);
+            stroke(200, 50, 50);
+            strokeWeight(2);
+            rect(width - 120, 20, 100, 40, 5);
+            fill(255);
+            noStroke();
+            textSize(14);
+            text('Reset', width - 70, 40);
+        }
+        
+        function mousePressed() {
+            // Check if all items complete - click to restart
+            if (currentItem >= draggableItems.length) {
+                resetScene();
+                return;
+            }
+            
+            // Check if clicking on draggable image
+            if (!videoPlaying && 
+                mouseX > imgX && mouseX < imgX + imgSize &&
+                mouseY > imgY && mouseY < imgY + imgSize) {
+                isDragging = true;
+                offsetX = mouseX - imgX;
+                offsetY = mouseY - imgY;
+            }
+            
+            // Check reset button
+            if (mouseX > width - 120 && mouseX < width - 20 &&
+                mouseY > 20 && mouseY < 60) {
+                resetScene();
+            }
+        }
+        
+        function mouseDragged() {
+            if (isDragging) {
+                imgX = mouseX - offsetX;
+                imgY = mouseY - offsetY;
+                
+                // Keep image within bounds
+                imgX = constrain(imgX, 0, width - imgSize);
+                imgY = constrain(imgY, 0, height - imgSize);
+            }
+        }
+        
+        function mouseReleased() {
+            if (isDragging) {
+                isDragging = false;
+                
+                // Check if dropped in drop zone
+                let centerX = imgX + imgSize/2;
+                let centerY = imgY + imgSize/2;
+                
+                if (isOverDropZone(centerX, centerY)) {
+                    playVideo();
+                }
+            }
+        }
+        
+        function isOverDropZone(x, y) {
+            return x > dropZone.x && 
+                   x < dropZone.x + dropZone.w &&
+                   y > dropZone.y && 
+                   y < dropZone.y + dropZone.h;
+        }
+        
+        function playVideo() {
+            if (currentVideoIndex < videos.length) {
+                videos[currentVideoIndex].time(0);
+                videos[currentVideoIndex].play();
+                videoPlaying = true;
+            }
+        }
+        
+        function resetScene() {
+            // Stop all videos
+            for (let vid of videos) {
+                vid.pause();
+                vid.time(0);
+            }
+            videoPlaying = false;
+            currentVideoIndex = 0;
+            currentItem = 0;
+            imgX = 50;
+            imgY = 50;
+        }
+    </script>
+</body>
+</html>
