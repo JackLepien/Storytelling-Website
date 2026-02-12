@@ -43,12 +43,12 @@
         
         // ADD YOUR IMAGE URLS HERE
         const imageUrls = [
-          "Assets/Cube.png",
-          "Assets/Rectangle.png",
-          "Assets/Cylinder.png",
-          "Assets/Semicircle.png",
-          "Assets/Square.png",
-          "Assets/Triangle.png"
+            "Assets/Cube.png",
+            "Assets/Square.png",
+            "Assets/Rectangle.png",
+            "Assets/Cylinder.png",
+            "Assets/Semicircle.png",
+            "Assets/Triangle.png"
         ];
         
         function preload() {
@@ -75,10 +75,10 @@
             // The square appears to be roughly at 23% from left, 29% from top
             // and is about 25% of the bucket width
             dropZone = {
-                x: bucketX + bucketSize * 0.18,
-                y: bucketY + bucketSize * 0.21,
-                w: bucketSize * 0.19,
-                h: bucketSize * 0.19
+                x: bucketX + bucketSize * 0.115,
+                y: bucketY + bucketSize * 0.16,
+                w: bucketSize * 0.3,
+                h: bucketSize * 0.3
             };
             
             // Position draggable image in top-left
@@ -94,9 +94,12 @@
             videos.push(createVideo("Assets/Vid4.mp4"));
             
             for (let vid of videos) {
-                //vid.size(200, 800);
                 vid.hide();
-                vid.volume(1.0);
+                if(vid == videos[0] || vid == videos[1]){
+                    vid.volume(0.0); // Mute the first two videos
+                } else {
+                    vid.volume(1.0);
+                }
                 vid.onended(videoEnded);
             }
         }
@@ -161,7 +164,11 @@
             text('Drag the block to the correctly-shaped hole!', width/2, 30);
             
             
-            
+            function scaleExp(x, k = 0.5) {
+                return 10 * Math.pow(255 / 10, Math.pow((x - 1) / 5, k));
+            }
+
+
             // Draw video if playing
             if (videoPlaying) {
                 // Dim background
@@ -171,7 +178,7 @@
                 push();
                 translate(width/2, height/2);
                 imageMode(CENTER);
-                tint(255, (currentVideoIndex + 1) * 255 / videos.length); // Fade in effect
+                tint(255, scaleExp(currentVideoIndex + 1, 0.5)); // Fade in effect
                 image(videos[currentVideoIndex], 0, 0, 500, 375);
                 pop();
 
